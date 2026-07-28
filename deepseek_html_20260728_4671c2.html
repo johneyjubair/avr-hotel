@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+    <title>AVR Lodge – Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: #f4f6f9;
+            padding: 16px;
+            min-height: 100vh;
+            color: #1e2a3a;
+        }
+        .container { max-width: 820px; margin: 0 auto; }
+
+        .header {
+            background: #1e2a3a;
+            color: #fff;
+            padding: 18px 22px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            border-left: 6px solid #4a90e2;
+        }
+        .header h1 { font-size: 22px; font-weight: 600; }
+        .header .sub { font-size: 14px; opacity: 0.8; margin-top: 4px; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: #fff;
+            padding: 16px 10px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            border-bottom: 3px solid #4a90e2;
+        }
+        .stat-card .number { font-size: 28px; font-weight: 700; color: #1e2a3a; }
+        .stat-card .label { font-size: 12px; color: #6b7a8f; margin-top: 4px; font-weight: 500; }
+        .stat-card .icon-tag { font-size: 13px; color: #4a90e2; font-weight: 600; }
+
+        .section {
+            background: #fff;
+            border-radius: 12px;
+            padding: 18px 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            border-left: 4px solid #d0d7e2;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e2a3a;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .section-title .badge {
+            background: #eef2f7;
+            padding: 2px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #4a5a6e;
+        }
+
+        .booking-item {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #edf0f5;
+            gap: 8px;
+        }
+        .booking-item:last-child { border-bottom: none; }
+        .booking-info { flex: 2 1 200px; font-size: 14px; }
+        .booking-info .room { font-weight: 700; color: #1e2a3a; }
+        .booking-info .guest { color: #2c3e50; }
+        .booking-info .time { color: #6b7a8f; font-size: 12px; }
+
+        .booking-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            flex: 1 1 auto;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 6px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            text-decoration: none;
+            background: #fff;
+            color: #1e2a3a;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+            font-family: inherit;
+            line-height: 1.4;
+        }
+        .btn:hover { background: #f0f4fa; border-color: #9aaec2; }
+        .btn-primary { background: #4a90e2; border-color: #4a90e2; color: #fff; }
+        .btn-primary:hover { background: #3a7bc8; }
+        .btn-success { background: #27ae60; border-color: #27ae60; color: #fff; }
+        .btn-success:hover { background: #1e8e4e; }
+        .btn-warning { background: #f39c12; border-color: #f39c12; color: #fff; }
+        .btn-warning:hover { background: #d68910; }
+        .btn-outline { background: transparent; border-color: #cbd5e1; }
+        .btn-outline:hover { background: #f4f6f9; }
+        .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+        .footer-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0;
+            justify-content: center;
+        }
+        .footer-links .btn { font-size: 13px; padding: 8px 18px; }
+        .text-muted {
+            color: #6b7a8f;
+            font-size: 12px;
+            text-align: center;
+            margin-top: 16px;
+        }
+
+        .revenue-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 600px) {
+            .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .stat-card .number { font-size: 22px; }
+            .booking-actions { justify-content: flex-start; margin-top: 4px; }
+            .btn { font-size: 11px; padding: 4px 10px; }
+            .revenue-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- HEADER -->
+    <div class="header">
+        <h1>AVR LODGE – DASHBOARD</h1>
+        <div class="sub">Today: <span id="todayDate"></span> &nbsp;|&nbsp; [ADMIN]</div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="icon-tag">[ROOMS]</div>
+            <div class="number">18</div>
+            <div class="label">Total Rooms</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon-tag">[BOOKED]</div>
+            <div class="number" id="bookedToday">0</div>
+            <div class="label">Booked Today</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon-tag">[OCCUPANCY]</div>
+            <div class="number" id="occupancyRate">0%</div>
+            <div class="label">Occupancy Rate</div>
+        </div>
+    </div>
+
+    <!-- TODAY'S CHECK-INS -->
+    <div class="section">
+        <div class="section-title">
+            <span>[TODAY] Check-ins</span>
+            <span class="badge" id="checkinCount">0 guests</span>
+        </div>
+        <div id="todayCheckins">
+            <div style="text-align:center; color:#6b7a8f; padding:20px;">Loading...</div>
+        </div>
+    </div>
+
+    <!-- REVENUE SUMMARY -->
+    <div class="section">
+        <div class="section-title">
+            <span>[REVENUE] Today</span>
+            <span class="badge" id="revenueTime">Updated: --:--</span>
+        </div>
+        <div class="revenue-grid" id="revenueGrid">
+            <div><strong>Total</strong><br> <span id="revTotal">₹0</span></div>
+            <div><strong>Cash</strong><br> <span id="revCash">₹0</span></div>
+            <div><strong>GPay</strong><br> <span id="revGpay">₹0</span></div>
+            <div><strong>Kitchen</strong><br> <span id="revKitchen">₹0</span></div>
+        </div>
+    </div>
+
+    <!-- ACTIVE BOOKINGS -->
+    <div class="section">
+        <div class="section-title">
+            <span>[ACTIVE] Bookings</span>
+            <span class="badge" id="activeCount">0</span>
+        </div>
+        <div id="activeBookings">
+            <div style="text-align:center; color:#6b7a8f; padding:20px;">Loading...</div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer-links">
+        <a href="index.html" class="btn btn-outline">[CHECK-IN FORM]</a>
+        <a href="https://wa.me/919787579100" target="_blank" class="btn btn-warning">[OWNER WHATSAPP]</a>
+        <a href="https://maps.app.goo.gl/wSn43o4vKvjxpy9F6" target="_blank" class="btn btn-primary">[GOOGLE REVIEW]</a>
+    </div>
+    <div class="text-muted">
+        AVR Lodge – Complaints: +91 97875 79100 &nbsp;|&nbsp; Feedback: <a href="https://maps.app.goo.gl/wSn43o4vKvjxpy9F6" target="_blank" style="color:#4a90e2;">Google Maps</a>
+    </div>
+
+</div>
+
+<script>
+    // ── Set today's date ──
+    document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-IN');
+
+    // ── Helper: Format currency ──
+    function fmt(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+
+    // ── Fetch dashboard data ──
+    async function loadDashboard() {
+        try {
+            const res = await fetch('/.netlify/functions/get-dashboard-stats');
+            const data = await res.json();
+
+            // Stats
+            document.getElementById('bookedToday').textContent = data.bookedToday || 0;
+            document.getElementById('occupancyRate').textContent = (data.occupancyRate || 0) + '%';
+
+            // Check-ins
+            const todayContainer = document.getElementById('todayCheckins');
+            const checkins = data.todayCheckins || [];
+            document.getElementById('checkinCount').textContent = checkins.length + ' guests';
+            if (checkins.length === 0) {
+                todayContainer.innerHTML = '<div style="text-align:center; color:#6b7a8f; padding:12px;">No check-ins today.</div>';
+            } else {
+                todayContainer.innerHTML = checkins.map(b => `
+                    <div class="booking-item">
+                        <div class="booking-info">
+                            <span class="room">${b.roomNumber || 'N/A'}</span>
+                            <span class="guest"> – ${b.guestName || 'Guest'}</span>
+                            <div class="time">Check-in: ${b.checkInTime || '12:00'} &nbsp;|&nbsp; Nights: ${b.nights || 1}</div>
+                        </div>
+                        <div class="booking-actions">
+                            <a href="https://wa.me/91${b.phone || ''}?text=AVR%20LODGE%20–%20Booking%20Confirmation%0A%0AGuest%3A%20${encodeURIComponent(b.guestName || '')}%0ARoom%3A%20${b.roomNumber || ''}%0ACheck-in%3A%20${b.checkInDate || ''}%20${b.checkInTime || ''}%0ACheck-out%3A%20${b.checkOutDate || ''}%20${b.checkOutTime || ''}%0ANights%3A%20${b.nights || 1}%0ATotal%3A%20₹${b.totalAmount || 0}%0ABalance%3A%20₹${b.balanceDue || 0}%0A%0AFor%20complaints%2C%20contact%20owner%3A%209787579100%0ALeave%20a%20review%3A%20https%3A%2F%2Fmaps.app.goo.gl%2FwSn43o4vKvjxpy9F6" target="_blank" class="btn btn-sm btn-success">[WHATSAPP]</a>
+                            <a href="https://wa.me/919787579100?text=Complaint%20from%20Guest%3A%20${encodeURIComponent(b.guestName || '')}%0ARoom%3A%20${b.roomNumber || ''}%0APhone%3A%20${b.phone || ''}%0AIssue%3A%20" target="_blank" class="btn btn-sm btn-warning">[COMPLAINT]</a>
+                            <a href="https://maps.app.goo.gl/wSn43o4vKvjxpy9F6" target="_blank" class="btn btn-sm btn-primary">[FEEDBACK]</a>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Revenue
+            document.getElementById('revenueTime').textContent = 'Updated: ' + new Date().toLocaleTimeString('en-IN');
+            document.getElementById('revTotal').textContent = fmt(data.revenue?.total || 0);
+            document.getElementById('revCash').textContent = fmt(data.revenue?.cash || 0);
+            document.getElementById('revGpay').textContent = fmt(data.revenue?.gpay || 0);
+            document.getElementById('revKitchen').textContent = fmt(data.revenue?.kitchen || 0);
+
+            // Active bookings
+            const activeContainer = document.getElementById('activeBookings');
+            const active = data.activeBookings || [];
+            document.getElementById('activeCount').textContent = active.length;
+            if (active.length === 0) {
+                activeContainer.innerHTML = '<div style="text-align:center; color:#6b7a8f; padding:12px;">No active bookings.</div>';
+            } else {
+                activeContainer.innerHTML = active.slice(0, 20).map(b => `
+                    <div class="booking-item">
+                        <div class="booking-info">
+                            <span class="room">${b.roomNumber || 'N/A'}</span>
+                            <span class="guest"> – ${b.guestName || 'Guest'}</span>
+                            <div class="time">${b.status || 'Confirmed'} &nbsp;|&nbsp; ${b.checkInDate || ''}</div>
+                        </div>
+                        <div class="booking-actions">
+                            <a href="https://wa.me/91${b.phone || ''}?text=AVR%20LODGE%20–%20Booking%20Confirmation%0A%0AGuest%3A%20${encodeURIComponent(b.guestName || '')}%0ARoom%3A%20${b.roomNumber || ''}%0ACheck-in%3A%20${b.checkInDate || ''}%20${b.checkInTime || ''}%0ACheck-out%3A%20${b.checkOutDate || ''}%20${b.checkOutTime || ''}%0ANights%3A%20${b.nights || 1}%0ATotal%3A%20₹${b.totalAmount || 0}%0ABalance%3A%20₹${b.balanceDue || 0}%0A%0AFor%20complaints%2C%20contact%20owner%3A%209787579100%0ALeave%20a%20review%3A%20https%3A%2F%2Fmaps.app.goo.gl%2FwSn43o4vKvjxpy9F6" target="_blank" class="btn btn-sm btn-success">[WHATSAPP]</a>
+                            <a href="https://wa.me/919787579100?text=Complaint%20from%20Guest%3A%20${encodeURIComponent(b.guestName || '')}%0ARoom%3A%20${b.roomNumber || ''}%0APhone%3A%20${b.phone || ''}%0AIssue%3A%20" target="_blank" class="btn btn-sm btn-warning">[COMPLAINT]</a>
+                            <a href="https://maps.app.goo.gl/wSn43o4vKvjxpy9F6" target="_blank" class="btn btn-sm btn-primary">[FEEDBACK]</a>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+        } catch (err) {
+            console.error('Dashboard error:', err);
+            document.getElementById('todayCheckins').innerHTML = '<div style="text-align:center; color:#c0392b; padding:20px;">Error loading data. Check console.</div>';
+        }
+    }
+
+    // ── Load on page load ──
+    loadDashboard();
+    // Refresh every 60 seconds
+    setInterval(loadDashboard, 60000);
+</script>
+</body>
+</html>

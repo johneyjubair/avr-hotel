@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+    <title>AVR Lodge – Check-in</title>
+    <style>
+        /* ── Reset & Base ── */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: #f4f6f9;
+            padding: 12px;
+            min-height: 100vh;
+            color: #1e2a3a;
+        }
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 18px 16px;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        /* ── Header ── */
+        .header {
+            background: #1e2a3a;
+            color: #ffffff;
+            padding: 16px 18px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 6px solid #4a90e2;
+        }
+        .header h1 { font-size: 20px; font-weight: 600; letter-spacing: 0.3px; }
+        .header .sub { font-size: 13px; opacity: 0.8; margin-top: 2px; font-weight: 300; }
+
+        /* ── Form Sections ── */
+        .section {
+            background: #f8fafc;
+            padding: 14px 14px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            border-left: 4px solid #d0d7e2;
+        }
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1e2a3a;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .section-title .tag {
+            color: #4a90e2;
+            font-weight: 700;
+        }
+
+        /* ── Form Elements ── */
+        .form-group { margin-bottom: 12px; }
+        .form-group:last-child { margin-bottom: 0; }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 3px;
+        }
+        label .required { color: #c0392b; margin-left: 2px; }
+        label .hint {
+            font-weight: 400;
+            color: #6b7a8f;
+            font-size: 11px;
+            margin-left: 4px;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid #dce1e8;
+            border-radius: 8px;
+            font-size: 15px;
+            background: #ffffff;
+            transition: border 0.2s;
+            font-family: inherit;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #4a90e2;
+            box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
+        }
+        input[readonly] {
+            background: #eef2f7;
+            color: #2c3e50;
+        }
+        select {
+            -webkit-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7a8f' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 36px;
+        }
+        textarea { resize: vertical; min-height: 50px; font-size: 14px; }
+
+        /* ── Row Layout ── */
+        .row {
+            display: flex;
+            gap: 10px;
+        }
+        .row .form-group { flex: 1; }
+
+        /* ── Buttons ── */
+        .btn {
+            display: inline-block;
+            padding: 12px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s;
+            width: 100%;
+            font-family: inherit;
+            touch-action: manipulation;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: #4a90e2; color: #fff; }
+        .btn-primary:hover { background: #3a7bc8; }
+        .btn-success { background: #27ae60; color: #fff; }
+        .btn-success:hover { background: #1e8e4e; }
+        .btn-warning { background: #f39c12; color: #fff; }
+        .btn-warning:hover { background: #d68910; }
+        .btn-danger { background: #6b7a8f; color: #fff; }
+        .btn-danger:hover { background: #5a6a7e; }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid #dce1e8;
+            color: #1e2a3a;
+        }
+        .btn-outline:hover { background: #f0f4fa; }
+        .btn-sm { padding: 8px 12px; font-size: 13px; width: auto; }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        .btn-group .btn { flex: 1; }
+
+        /* ── Quick Action Buttons ── */
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .quick-actions .btn { font-size: 13px; padding: 8px 12px; }
+
+        /* ── Search Result ── */
+        .search-result {
+            background: #f8fafc;
+            border: 1.5px solid #dce1e8;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+            display: none;
+        }
+        .search-result .found { display: block; }
+        .search-result .not-found { display: none; color: #c0392b; text-align: center; padding: 8px; }
+
+        /* ── Status Message ── */
+        #statusMessage {
+            margin-top: 14px;
+            padding: 12px;
+            border-radius: 8px;
+            display: none;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: center;
+        }
+        .status-success { display: block !important; background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .status-error { display: block !important; background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .status-loading { display: block !important; background: #d6eaf8; color: #1a5276; border: 1px solid #aed6f1; }
+        .status-info { display: block !important; background: #fff3cd; color: #856404; border: 1px solid #ffc107; }
+
+        /* ── Output ── */
+        #outputText {
+            background: #f8fafc;
+            border: 1.5px solid #dce1e8;
+            border-radius: 8px;
+            padding: 12px;
+            width: 100%;
+            min-height: 120px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            margin-top: 8px;
+            resize: vertical;
+        }
+        .output-actions { display: flex; gap: 10px; margin-top: 10px; }
+
+        /* ── Footer Links ── */
+        .footer-links {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #e2e8f0;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .footer-links .btn { font-size: 13px; padding: 8px 16px; width: auto; }
+
+        /* ── Responsive ── */
+        @media (max-width: 480px) {
+            .row { flex-direction: column; gap: 0; }
+            .container { padding: 14px 12px; }
+            .quick-actions { flex-wrap: wrap; }
+            .quick-actions .btn { flex: 1; min-width: 100px; }
+            .btn-group { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- ===== HEADER ===== -->
+    <div class="header">
+        <h1>AVR LODGE – CHECK-IN</h1>
+        <div class="sub">[MANAGER] &nbsp;|&nbsp; <span id="currentDateTime"></span></div>
+    </div>
+
+    <!-- ===== FORM ===== -->
+    <form id="bookingForm">
+
+        <!-- SECTION 1: Booking Type & SN -->
+        <div class="section" style="border-left-color:#f39c12;">
+            <div class="section-title"><span class="tag">[A]</span> Booking Type</div>
+            <div class="row">
+                <div class="form-group">
+                    <label>Type <span class="required">*</span></label>
+                    <select name="bookingType" id="bookingType" required>
+                        <option value="booking">Booking (Walk-in)</option>
+                        <option value="advance">Advance Booking</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>SN <span class="required">*</span> <span class="hint">auto</span></label>
+                    <input type="text" name="sn" id="sn" readonly placeholder="Auto-generating..." />
+                </div>
+            </div>
+            <div class="form-group" id="advanceSearchGroup" style="display:none; margin-top:10px;">
+                <label>Search Advance Booking <span class="hint">by SN or Phone</span></label>
+                <div class="row">
+                    <div class="form-group" style="flex:3;">
+                        <input type="text" id="searchAdvance" placeholder="Enter SN or Phone" />
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <button type="button" class="btn btn-primary btn-sm" id="searchBtn" style="padding:10px 8px; font-size:13px;">[SEARCH]</button>
+                    </div>
+                </div>
+                <div id="searchResult" class="search-result">
+                    <div class="found"></div>
+                    <div class="not-found">No advance booking found.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: Guest Details -->
+        <div class="section">
+            <div class="section-title"><span class="tag">[B]</span> Guest Details</div>
+            <div class="form-group">
+                <label>Guest Name <span class="required">*</span></label>
+                <input type="text" name="guestName" id="guestName" placeholder="Full name" required />
+            </div>
+            <div class="form-group">
+                <label>Phone Number <span class="required">*</span></label>
+                <input type="tel" name="phone" id="phone" placeholder="10-digit mobile" required />
+            </div>
+            <div class="form-group">
+                <label>Room Number <span class="required">*</span></label>
+                <select name="roomNumber" id="roomNumber" required>
+                    <option value="">-- Select --</option>
+                    <optgroup label="First Floor (101-110)">
+                        <option value="101">101</option><option value="102">102</option>
+                        <option value="103">103</option><option value="104">104</option>
+                        <option value="105">105</option><option value="106">106</option>
+                        <option value="107">107</option><option value="108">108</option>
+                        <option value="109">109</option><option value="110">110</option>
+                    </optgroup>
+                    <optgroup label="Second Floor (201-208)">
+                        <option value="201">201</option><option value="202">202</option>
+                        <option value="203">203</option><option value="204">204</option>
+                        <option value="205">205</option><option value="206">206</option>
+                        <option value="207">207</option><option value="208">208</option>
+                    </optgroup>
+                </select>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>ID Proof <span class="required">*</span></label>
+                    <select name="idProof" id="idProof" required>
+                        <option value="">-- Select --</option>
+                        <option value="Aadhar">Aadhar</option>
+                        <option value="License">License</option>
+                        <option value="Passport">Passport</option>
+                        <option value="Voter ID">Voter ID</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ID Number <span class="required">*</span></label>
+                    <input type="text" name="idNumber" id="idNumber" placeholder="Enter ID" required />
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 3: Check-in/Out -->
+        <div class="section">
+            <div class="section-title"><span class="tag">[C]</span> Check-in &amp; Check-out</div>
+            <div class="row">
+                <div class="form-group">
+                    <label>Check-in Date <span class="required">*</span></label>
+                    <input type="date" name="checkInDate" id="checkInDate" required />
+                </div>
+                <div class="form-group">
+                    <label>Time <span class="required">*</span></label>
+                    <input type="time" name="checkInTime" id="checkInTime" value="12:00" required />
+                </div>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>Check-out Date <span class="required">*</span></label>
+                    <input type="date" name="checkOutDate" id="checkOutDate" required />
+                </div>
+                <div class="form-group">
+                    <label>Time <span class="required">*</span></label>
+                    <input type="time" name="checkOutTime" id="checkOutTime" value="11:00" required />
+                </div>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label># of Pax <span class="required">*</span></label>
+                    <input type="number" name="pax" id="pax" placeholder="Guests" min="1" required />
+                </div>
+                <div class="form-group">
+                    <label># of Nights</label>
+                    <input type="number" name="nights" id="nights" placeholder="Auto" readonly />
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 4: Kitchen -->
+        <div class="section">
+            <div class="section-title"><span class="tag">[D]</span> Kitchen Area</div>
+            <div class="row">
+                <div class="form-group">
+                    <label>Kitchen Used</label>
+                    <select name="kitchenUsed" id="kitchenUsed">
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Kitchen Charge <span class="hint">flat rate</span></label>
+                    <input type="number" name="kitchenCharge" id="kitchenCharge" placeholder="e.g., 500" min="0" value="0" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Kitchen Requirements</label>
+                <textarea name="kitchenArea" id="kitchenArea" placeholder="e.g., Breakfast, Dinner, Special diet"></textarea>
+            </div>
+        </div>
+
+        <!-- SECTION 5: Payment -->
+        <div class="section">
+            <div class="section-title"><span class="tag">[E]</span> Payment Details</div>
+            <div class="form-group">
+                <label>Total Amount <span class="required">*</span> <span class="hint">room + kitchen</span></label>
+                <input type="number" name="totalAmount" id="totalAmount" placeholder="Total" min="0" required />
+            </div>
+            <div class="form-group">
+                <label>Advance by GPay</label>
+                <input type="number" name="advanceGpay" id="advanceGpay" placeholder="Advance amount" min="0" />
+            </div>
+            <div class="form-group">
+                <label>Paid on</label>
+                <input type="date" name="advancePaidOn" id="advancePaidOn" />
+            </div>
+            <div class="form-group">
+                <label>Balance Due</label>
+                <input type="number" name="balanceDue" id="balanceDue" placeholder="Auto" readonly />
+            </div>
+        </div>
+
+        <!-- SECTION 6: Check-in Payment -->
+        <div class="section">
+            <div class="section-title"><span class="tag">[F]</span> Payment at Check-in</div>
+            <div class="row">
+                <div class="form-group">
+                    <label>Cash</label>
+                    <input type="number" name="paymentCash" id="paymentCash" placeholder="Cash" min="0" />
+                </div>
+                <div class="form-group">
+                    <label>GPay</label>
+                    <input type="number" name="paymentGpay" id="paymentGpay" placeholder="GPay" min="0" />
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== BUTTONS ===== -->
+        <div class="btn-group" style="margin-top:8px;">
+            <button type="submit" class="btn btn-primary" id="submitBtn">[GENERATE OUTPUT]</button>
+        </div>
+        <div class="btn-group" style="margin-top:8px;">
+            <button type="button" class="btn btn-success" id="convertBtn" style="display:none;">[CONVERT TO BOOKING]</button>
+            <button type="reset" class="btn btn-danger">[CLEAR FORM]</button>
+        </div>
+
+        <div id="statusMessage"></div>
+
+        <!-- ===== OUTPUT ===== -->
+        <div style="margin-top:20px; border-top:2px solid #e2e8f0; padding-top:16px;">
+            <div class="section-title"><span class="tag">[G]</span> Booking Summary</div>
+            <textarea id="outputText" readonly placeholder="Click 'Generate Output' to create summary..."></textarea>
+            <div class="output-actions">
+                <button type="button" class="btn btn-outline btn-sm" id="copyBtn">[COPY TO CLIPBOARD]</button>
+            </div>
+        </div>
+
+        <!-- ===== FOOTER ===== -->
+        <div class="footer-links">
+            <a href="dashboard.html" class="btn btn-outline btn-sm">[DASHBOARD]</a>
+            <a href="https://wa.me/919787579100" target="_blank" class="btn btn-warning btn-sm">[OWNER WHATSAPP]</a>
+            <a href="https://maps.app.goo.gl/wSn43o4vKvjxpy9F6" target="_blank" class="btn btn-primary btn-sm">[GOOGLE REVIEW]</a>
+        </div>
+
+    </form>
+</div>
+
+<script>
+    // ============================================================
+    // 1. SET DEFAULT DATES & TIME
+    // ============================================================
+    const today = new Date().toISOString().split('T')[0];
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+    document.getElementById('checkInDate').value = today;
+    document.getElementById('checkOutDate').value = tomorrow;
+    document.getElementById('advancePaidOn').value = today;
+    document.getElementById('currentDateTime').textContent = new Date().toLocaleString('en-IN');
+
+    // ============================================================
+    // 2. AUTO-CALCULATE NIGHTS
+    // ============================================================
+    const checkInDate = document.getElementById('checkInDate');
+    const checkOutDate = document.getElementById('checkOutDate');
+    const nightsField = document.getElementById('nights');
+
+    function calcNights() {
+        if (checkInDate.value && checkOutDate.value) {
+            const start = new Date(checkInDate.value);
+            const end = new Date(checkOutDate.value);
+            const diff = Math.abs(end - start);
+            const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+            nightsField.value = days > 0 ? days : '';
+        } else { nightsField.value = ''; }
+    }
+    checkInDate.addEventListener('change', calcNights);
+    checkOutDate.addEventListener('change', calcNights);
+
+    // ============================================================
+    // 3. AUTO-CALCULATE BALANCE
+    // ============================================================
+    const totalAmount = document.getElementById('totalAmount');
+    const advanceGpay = document.getElementById('advanceGpay');
+    const paymentCash = document.getElementById('paymentCash');
+    const paymentGpay = document.getElementById('paymentGpay');
+    const balanceDue = document.getElementById('balanceDue');
+
+    function calcBalance() {
+        const total = parseFloat(totalAmount.value) || 0;
+        const advance = parseFloat(advanceGpay.value) || 0;
+        const cash = parseFloat(paymentCash.value) || 0;
+        const gpay = parseFloat(paymentGpay.value) || 0;
+        balanceDue.value = (total - advance - cash - gpay).toFixed(2);
+    }
+    [totalAmount, advanceGpay, paymentCash, paymentGpay].forEach(f => f.addEventListener('input', calcBalance));
+
+    // ============================================================
+    // 4. KITCHEN TOGGLE – Auto-add charge to total
+    // ============================================================
+    const kitchenUsed = document.getElementById('kitchenUsed');
+    const kitchenCharge = document.getElementById('kitchenCharge');
+
+    kitchenUsed.addEventListener('change', function() {
+        if (this.value === 'Yes') {
+            kitchenCharge.removeAttribute('readonly');
+            kitchenCharge.focus();
+        } else {
+            kitchenCharge.setAttribute('readonly', true);
+            kitchenCharge.value = '0';
+        }
+    });
+    kitchenCharge.setAttribute('readonly', true);
+
+    // ============================================================
+    // 5. BOOKING TYPE TOGGLE
+    // ============================================================
+    const bookingType = document.getElementById('bookingType');
+    const snField = document.getElementById('sn');
+    const advanceSearchGroup = document.getElementById('advanceSearchGroup');
+    const convertBtn = document.getElementById('convertBtn');
+
+    bookingType.addEventListener('change', function() {
+        if (this.value === 'advance') {
+            advanceSearchGroup.style.display = 'block';
+            convertBtn.style.display = 'none';
+            generateSN('advance');
+        } else {
+            advanceSearchGroup.style.display = 'none';
+            document.getElementById('searchResult').style.display = 'none';
+            convertBtn.style.display = 'none';
+            generateSN('booking');
+        }
+    });
+
+    // ============================================================
+    // 6. AUTO-GENERATE SN
+    // ============================================================
+    async function generateSN(type) {
+        try {
+            const res = await fetch(`/.netlify/functions/get-next-sn?type=${type}`);
+            const data = await res.json();
+            snField.value = data.sn || (type === 'advance' ? 'AB-001' : 'BK-001');
+        } catch {
+            snField.value = type === 'advance' ? 'AB-001' : 'BK-001';
+        }
+    }
+    setTimeout(() => generateSN('booking'), 200);
+
+    // ============================================================
+    // 7. SEARCH ADVANCE BOOKING
+    // ============================================================
+    document.getElementById('searchBtn').addEventListener('click', async function() {
+        const query = document.getElementById('searchAdvance').value.trim();
+        if (!query) { alert('Enter SN or Phone to search'); return; }
+
+        try {
+            const res = await fetch(`/.netlify/functions/search-booking?q=${encodeURIComponent(query)}`);
+            const result = await res.json();
+
+            const resultDiv = document.getElementById('searchResult');
+            if (result.found) {
+                const d = result.data;
+                document.getElementById('guestName').value = d.guestName || '';
+                document.getElementById('phone').value = d.phone || '';
+                document.getElementById('roomNumber').value = d.roomNumber || '';
+                document.getElementById('idProof').value = d.idProof || '';
+                document.getElementById('idNumber').value = d.idNumber || '';
+                document.getElementById('checkInDate').value = d.checkInDate || '';
+                document.getElementById('checkInTime').value = d.checkInTime || '12:00';
+                document.getElementById('checkOutDate').value = d.checkOutDate || '';
+                document.getElementById('checkOutTime').value = d.checkOutTime || '11:00';
+                document.getElementById('pax').value = d.pax || '';
+                document.getElementById('kitchenArea').value = d.kitchenArea || '';
+                document.getElementById('kitchenUsed').value = d.kitchenUsed || 'No';
+                document.getElementById('kitchenCharge').value = d.kitchenCharge || '0';
+                document.getElementById('totalAmount').value = d.totalAmount || '';
+                document.getElementById('advanceGpay').value = d.advanceGpay || '';
+                document.getElementById('advancePaidOn').value = d.advancePaidOn || '';
+                document.getElementById('paymentCash').value = d.paymentCash || '';
+                document.getElementById('paymentGpay').value = d.paymentGpay || '';
+
+                convertBtn.style.display = 'block';
+                convertBtn.dataset.sn = d.sn;
+                resultDiv.style.display = 'block';
+                resultDiv.querySelector('.found').innerHTML = 'Found: <strong>' + d.sn + '</strong> – ' + d.guestName + '<br><small>Click [CONVERT TO BOOKING] to finalise.</small>';
+                resultDiv.querySelector('.not-found').style.display = 'none';
+
+                document.getElementById('statusMessage').className = 'status-info';
+                document.getElementById('statusMessage').textContent = 'Loaded advance booking ' + d.sn + '. Review and convert.';
+                document.getElementById('statusMessage').style.display = 'block';
+            } else {
+                resultDiv.style.display = 'block';
+                resultDiv.querySelector('.found').innerHTML = '';
+                resultDiv.querySelector('.not-found').style.display = 'block';
+                convertBtn.style.display = 'none';
+            }
+        } catch (err) {
+            alert('Search error: ' + err.message);
+        }
+    });
+
+    // ============================================================
+    // 8. CONVERT ADVANCE → BOOKING
+    // ============================================================
+    convertBtn.addEventListener('click', async function() {
+        const oldSN = this.dataset.sn;
+        if (!oldSN) { alert('No advance booking loaded.'); return; }
+        if (!confirm('Convert ' + oldSN + ' to a confirmed booking?')) return;
+
+        try {
+            const res = await fetch('/.netlify/functions/convert-booking', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ oldSN })
+            });
+            const result = await res.json();
+            if (res.ok) {
+                document.getElementById('statusMessage').className = 'status-success';
+                document.getElementById('statusMessage').textContent = 'Converted ' + oldSN + ' → ' + result.newSN;
+                document.getElementById('statusMessage').style.display = 'block';
+                snField.value = result.newSN;
+                convertBtn.style.display = 'none';
+                document.getElementById('searchResult').style.display = 'none';
+                generateOutput();
+                alert('Converted successfully!\nNew SN: ' + result.newSN);
+            } else {
+                throw new Error(result.error || 'Conversion failed');
+            }
+        } catch (err) {
+            document.getElementById('statusMessage').className = 'status-error';
+            document.getElementById('statusMessage').textContent = 'Error: ' + err.message;
+            document.getElementById('statusMessage').style.display = 'block';
+        }
+    });
+
+    // ============================================================
+    // 9. GENERATE OUTPUT
+    // ============================================================
+    const outputText = document.getElementById('outputText');
+
+    function generateOutput() {
+        const fields = {
+            'SN': document.getElementById('sn').value || 'N/A',
+            'Type': document.getElementById('bookingType').value === 'advance' ? 'Advance' : 'Booking',
+            'Guest': document.getElementById('guestName').value || 'N/A',
+            'Phone': document.getElementById('phone').value || 'N/A',
+            'Room': document.getElementById('roomNumber').value || 'N/A',
+            'ID Proof': document.getElementById('idProof').value || 'N/A',
+            'ID Number': document.getElementById('idNumber').value || 'N/A',
+            'Check-in': document.getElementById('checkInDate').value || 'N/A',
+            'Check-in Time': document.getElementById('checkInTime').value || 'N/A',
+            'Check-out': document.getElementById('checkOutDate').value || 'N/A',
+            'Check-out Time': document.getElementById('checkOutTime').value || 'N/A',
+            'Nights': document.getElementById('nights').value || 'N/A',
+            'Pax': document.getElementById('pax').value || 'N/A',
+            'Kitchen Used': document.getElementById('kitchenUsed').value || 'No',
+            'Kitchen Charge': '₹' + (document.getElementById('kitchenCharge').value || '0'),
+            'Total Amount': '₹' + (document.getElementById('totalAmount').value || '0'),
+            'Advance GPay': '₹' + (document.getElementById('advanceGpay').value || '0'),
+            'Paid on': document.getElementById('advancePaidOn').value || 'N/A',
+            'Cash': '₹' + (document.getElementById('paymentCash').value || '0'),
+            'GPay': '₹' + (document.getElementById('paymentGpay').value || '0'),
+            'Balance Due': '₹' + (document.getElementById('balanceDue').value || '0')
+        };
+
+        let output = 'AVR LODGE – BOOKING SUMMARY\n';
+        output += '================================\n';
+        output += 'Date: ' + new Date().toLocaleString('en-IN') + '\n';
+        output += '--------------------------------\n';
+        for (const [key, value] of Object.entries(fields)) {
+            output += key.padEnd(16) + ': ' + value + '\n';
+        }
+        output += '================================\n';
+        output += 'For complaints, contact owner: 9787579100\n';
+        output += 'Leave a review: https://maps.app.goo.gl/wSn43o4vKvjxpy9F6\n';
+        output += '================================\n';
+        output += 'Thank you for choosing AVR Lodge.';
+
+        outputText.value = output;
+    }
+
+    document.getElementById('submitBtn').addEventListener('click', function(e) {
+        e.preventDefault();
+        generateOutput();
+        // Also trigger form submission to save
+        document.getElementById('bookingForm').dispatchEvent(new Event('submit'));
+    });
+
+    // ============================================================
+    // 10. FORM SUBMISSION (Save to Google Sheets)
+    // ============================================================
+    const form = document.getElementById('bookingForm');
+    const statusDiv = document.getElementById('statusMessage');
+    const submitBtn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        submitBtn.textContent = '[SAVING...]';
+        submitBtn.disabled = true;
+        statusDiv.className = 'status-loading';
+        statusDiv.textContent = 'Saving booking...';
+        statusDiv.style.display = 'block';
+
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+
+        try {
+            const res = await fetch('/.netlify/functions/save-booking', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (res.ok) {
+                statusDiv.className = 'status-success';
+                statusDiv.textContent = 'Booking ' + result.sn + ' saved successfully!';
+                // Reset form but keep defaults
+                form.reset();
+                document.getElementById('checkInDate').value = today;
+                document.getElementById('checkOutDate').value = tomorrow;
+                document.getElementById('advancePaidOn').value = today;
+                document.getElementById('checkInTime').value = '12:00';
+                document.getElementById('checkOutTime').value = '11:00';
+                document.getElementById('kitchenCharge').setAttribute('readonly', true);
+                generateSN(bookingType.value);
+                generateOutput();
+            } else {
+                throw new Error(result.error || 'Save failed');
+            }
+        } catch (err) {
+            statusDiv.className = 'status-error';
+            statusDiv.textContent = 'Error: ' + err.message;
+        } finally {
+            submitBtn.textContent = '[GENERATE OUTPUT]';
+            submitBtn.disabled = false;
+        }
+    });
+
+    // ============================================================
+    // 11. COPY TO CLIPBOARD
+    // ============================================================
+    document.getElementById('copyBtn').addEventListener('click', async function() {
+        const text = outputText.value;
+        if (!text || text.includes('Click')) { alert('Generate output first!'); return; }
+        try {
+            await navigator.clipboard.writeText(text);
+            this.textContent = '[COPIED!]';
+            setTimeout(() => this.textContent = '[COPY TO CLIPBOARD]', 2000);
+        } catch {
+            outputText.select();
+            document.execCommand('copy');
+            alert('Copied!');
+        }
+    });
+
+    // ============================================================
+    // 12. AUTO-GENERATE OUTPUT ON CHANGE
+    // ============================================================
+    document.querySelectorAll('input, select, textarea').forEach(el => {
+        el.addEventListener('change', generateOutput);
+        el.addEventListener('keyup', generateOutput);
+    });
+    setTimeout(generateOutput, 300);
+</script>
+</body>
+</html>
